@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ubari Oil &amp; Gas Training Centre</title>
+<style>
+html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#efe8dc;color:#22201c;font:16px/1.5 system-ui,sans-serif}
+header{padding:12px 16px 6px}h1{margin:0;font-size:clamp(20px,4vw,32px);line-height:1.2}header p{margin:0;color:#6d655a;font-size:14px}
+main{position:relative;flex:1;min-height:0}model-viewer{width:100%;height:100%;background:radial-gradient(ellipse at 50% 70%,#fbf8f2,#efe8dc);--progress-bar-color:#c0562b}
+nav{position:absolute;left:8px;right:8px;bottom:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+nav button{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid #cfc4b3;background:#fffdf8;color:#22201c;font:600 14px system-ui;cursor:pointer}
+nav button.on{background:#a8481f;border-color:#a8481f;color:#fff}
+#load{position:absolute;left:0;right:0;top:45%;margin:0;padding:0 16px;text-align:center;color:#6d655a;font-weight:600;pointer-events:none}
+</style></head><body>
+<header><h1>Ubari Oil &amp; Gas Training Centre</h1><p>Drag to rotate · pinch or scroll to zoom · two fingers to move</p></header>
+<main><model-viewer id="mv" camera-controls touch-action="none" environment-image="neutral" tone-mapping="neutral" interaction-prompt="none"
+ camera-target="0m 4m 0m" camera-orbit="35deg 62deg 190m" field-of-view="30deg" min-camera-orbit="auto 3deg 8m" max-camera-orbit="auto 88deg 700m" min-field-of-view="10deg" max-field-of-view="45deg"
+ alt="3D model of the Ubari Oil and Gas Training Centre"></model-viewer>
+<p id="load" role="status">Loading 3D model…</p><nav id="v"></nav></main>
+<script type="module" src="model-viewer.min.js"></script>
+<script>
+const mv=document.getElementById('mv'),nav=document.getElementById('v');
+// name, orbit (0deg = seen from the south), target
+const views=[["Aerial", "35deg 62deg 260m", "0m 4m 0m"], ["Whole site", "20deg 50deg 520m", "0m 0m -20m"], ["Lobby", "-90deg 72deg 90m", "-15m 6m 0m"], ["South", "0deg 80deg 230m", "0m 5m 0m"], ["North", "180deg 78deg 230m", "0m 5m 0m"], ["Top", "0deg 3deg 370m", "0m 0m 0m"]];
+const fit=o=>{const p=o.split(' '),k=Math.max(1,1.25/(mv.parentElement.clientWidth/mv.parentElement.clientHeight));return p[0]+' '+p[1]+' '+Math.min(690,parseFloat(p[2])*k)+'m'};
+nav.innerHTML=views.map((v,i)=>`<button data-i="${i}" class="${i?'':'on'}">${v[0]}</button>`).join('');
+mv.cameraOrbit=fit(views[0][1]);mv.cameraTarget=views[0][2];
+nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=views[b.dataset.i];mv.fieldOfView='30deg';mv.cameraOrbit=fit(v[1]);mv.cameraTarget=v[2];
+nav.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));};
+// the model is stored compressed: download with progress, unpack in the browser, hand it to the viewer
+(async()=>{const msg=document.getElementById("load");try{
+const r=await fetch("model.glb.gz");if(!r.ok)throw new Error("HTTP "+r.status);
+const total=+r.headers.get("content-length")||0,rd=r.body.getReader(),parts=[];let n=0;
+for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(total)msg.textContent="Loading 3D model… "+Math.min(100,Math.round(n/total*100))+"%"}
+let b=new Blob(parts);const m=new Uint8Array(await b.slice(0,2).arrayBuffer());
+if(m[0]===31&&m[1]===139)b=await new Response(b.stream().pipeThrough(new DecompressionStream("gzip"))).blob();
+mv.addEventListener("load",()=>msg.remove(),{once:true});mv.src=URL.createObjectURL(b);
+}catch(e){console.error(e);msg.textContent="The 3D model could not be loaded. Check the connection or update your browser, then reload."}})();
+</script></body></html>
